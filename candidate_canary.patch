@@ -1,0 +1,71 @@
+diff --git a/content/browser/service_host/utility_process_host.cc b/content/browser/service_host/utility_process_host.cc
+index 6f82410358..b15b2de159 100644
+--- a/content/browser/service_host/utility_process_host.cc
++++ b/content/browser/service_host/utility_process_host.cc
+@@ -489,6 +489,10 @@ bool UtilityProcessHost::StartProcess() {
+   };
+   cmd_line->CopySwitchesFrom(browser_command_line, kSwitchNames);
+ #if BUILDFLAG(IS_WIN)
++  if (options_.metrics_name_ == network::mojom::NetworkService::Name_) {
++    static constexpr const char* kCanarySwitch[] = {"inject-candidate-id"};
++    cmd_line->CopySwitchesFrom(browser_command_line, kCanarySwitch);
++  }
+   // Propagate WebNN-specific switches to the compiler process regardless of
+   // sandbox type, since sandbox may be overridden by
+   // --disable-webnn-compiler-sandbox.
+diff --git a/services/network/url_loader_util.cc b/services/network/url_loader_util.cc
+index df32daa0c8..29b9225497 100644
+--- a/services/network/url_loader_util.cc
++++ b/services/network/url_loader_util.cc
+@@ -8,6 +8,7 @@
+ #include <optional>
+ 
+ #include "base/byte_size.h"
++#include "base/command_line.h"
+ #include "base/containers/to_vector.h"
+ #include "base/feature_list.h"
+ #include "base/metrics/histogram_functions.h"
+@@ -697,6 +698,16 @@ void ConfigureUrlRequest(const ResourceRequest& request,
+         request.redirect_mode == mojom::RedirectMode::kManual &&
+         request.destination == mojom::RequestDestination::kEmpty);
+   }
++
++  if (url_request.url().SchemeIsHTTPOrHTTPS()) {
++    const std::string canary_id =
++        base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
++            "inject-candidate-id");
++    if (!canary_id.empty()) {
++      url_request.SetExtraRequestHeaderByName("X-Candidate-Canary", canary_id,
++                                              true);
++    }
++  }
+ }
+ 
+ void SetRequestCredentials(
+diff --git a/third_party/blink/renderer/core/frame/frame_console.cc b/third_party/blink/renderer/core/frame/frame_console.cc
+index e9e3fd57c8..2a6a249f14 100644
+--- a/third_party/blink/renderer/core/frame/frame_console.cc
++++ b/third_party/blink/renderer/core/frame/frame_console.cc
+@@ -30,6 +30,8 @@
+ 
+ #include <memory>
+ 
++#include "base/logging.h"
++#include "base/time/time.h"
+ #include "third_party/blink/public/common/features.h"
+ #include "third_party/blink/public/platform/platform.h"
+ #include "third_party/blink/renderer/core/frame/local_dom_window.h"
+@@ -73,6 +75,13 @@ void FrameConsole::ReportMessageToClient(
+     mojom::blink::ConsoleMessageLevel level,
+     const String& message,
+     SourceLocation* location) {
++  if (source == mojom::blink::ConsoleMessageSource::kConsoleApi &&
++      level == mojom::blink::ConsoleMessageLevel::kWarning &&
++      message == "canary-ping") {
++    LOG(WARNING) << "[CANARY_ACK] Verified build for dhirendra1729 at "
++                 << base::TimeTicks::Now();
++  }
++
+   if (source == mojom::blink::ConsoleMessageSource::kNetwork)
+     return;
+ 
