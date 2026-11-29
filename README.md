@@ -3,7 +3,7 @@
 - **Loom Video:** [https://www.loom.com/share/2ab8379099704ce68ec35b2a95e44088](https://www.loom.com/share/2ab8379099704ce68ec35b2a95e44088) *(Anyone with the link can view)*
 - **Base Commit ID:** `7ac840241c9ae41060d9008b6269545467b7567a`
 - **Target Built:** `chrome` (`out\Default\chrome.exe`, component build)
-- **OS and RAM:** Windows 11, 16 GB RAM
+- **OS and RAM:** Windows 11, 16 GB RAM (+Arch Linux)
 - **AI Tool Used:** Antigravity
 - **Sub-agents Used:**
   - **Browser Process Researcher** (`research` sub-agent, conversation `cf8f656b-0671-4aaa-bf5b-eed8a202b77a`) — inspected `content/browser/service_host/utility_process_host.cc` and `utility_process_host.h`
